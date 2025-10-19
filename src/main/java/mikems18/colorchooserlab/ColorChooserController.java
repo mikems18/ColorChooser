@@ -1,5 +1,11 @@
 package mikems18.colorchooserlab;
 
+
+
+
+import java.text.NumberFormat;
+import javafx.util.converter.NumberStringConverter;
+import javafx.beans.binding.Bindings;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.fxml.FXML;
@@ -27,56 +33,36 @@ public class ColorChooserController {
     private double alpha = 1.0;
 
     public void initialize() {
-        // bind TextField values to corresponding Slider values
-        redTextField.textProperty().bind(
-                redSlider.valueProperty().asString("%.0f"));
-        greenTextField.textProperty().bind(
-                greenSlider.valueProperty().asString("%.0f"));
-        blueTextField.textProperty().bind(
-                blueSlider.valueProperty().asString("%.0f"));
-        alphaTextField.textProperty().bind(
-                alphaSlider.valueProperty().asString("%.2f"));
+        for (Slider s : new Slider[]{ redSlider, greenSlider, blueSlider }) {
+            s.setMin(0);
+            s.setMax(255);
+            s.setBlockIncrement(1);
+            s.setSnapToTicks(true);
+        }
 
-        // listeners that set Rectangle's fill based on Slider changes
-        redSlider.valueProperty().addListener(
-                new ChangeListener<Number>() {
-                    @Override
-                    public void changed(ObservableValue<? extends Number> ov,
-                                        Number oldValue, Number newValue) {
-                        red = newValue.intValue();
-                        colorRectangle.setFill(Color.rgb(red, green, blue, alpha));
-                    }
-                }
+        NumberFormat intFmt = NumberFormat.getIntegerInstance();
+        intFmt.setGroupingUsed(false);
+        NumberStringConverter intConverter = new NumberStringConverter(intFmt);
+
+        Bindings.bindBidirectional(redTextField.textProperty(),   redSlider.valueProperty(),   intConverter);
+        Bindings.bindBidirectional(greenTextField.textProperty(), greenSlider.valueProperty(), intConverter);
+        Bindings.bindBidirectional(blueTextField.textProperty(),  blueSlider.valueProperty(),  intConverter);
+
+        redSlider.valueProperty().addListener((o, ov, nv) -> redSlider.setValue(clamp(nv.doubleValue())));
+        greenSlider.valueProperty().addListener((o, ov, nv) -> greenSlider.setValue(clamp(nv.doubleValue())));
+        blueSlider.valueProperty().addListener((o, ov, nv) -> blueSlider.setValue(clamp(nv.doubleValue())));
+
+        colorRectangle.fillProperty().bind(
+                Bindings.createObjectBinding(() -> javafx.scene.paint.Color.rgb((int) Math.round(redSlider.getValue()), (int) Math.round(greenSlider.getValue()), (int) Math.round(blueSlider.getValue())),
+                        redSlider.valueProperty(), greenSlider.valueProperty(), blueSlider.valueProperty()
+                )
         );
-        greenSlider.valueProperty().addListener(
-                new ChangeListener<Number>() {
-                    @Override
-                    public void changed(ObservableValue<? extends Number> ov,
-                                        Number oldValue, Number newValue) {
-                        green = newValue.intValue();
-                        colorRectangle.setFill(Color.rgb(red, green, blue, alpha));
-                    }
-                }
-        );
-        blueSlider.valueProperty().addListener(
-                new ChangeListener<Number>() {
-                    @Override
-                    public void changed(ObservableValue<? extends Number> ov,
-                                        Number oldValue, Number newValue) {
-                        blue = newValue.intValue();
-                        colorRectangle.setFill(Color.rgb(red, green, blue, alpha));
-                    }
-                }
-        );
-        alphaSlider.valueProperty().addListener(
-                new ChangeListener<Number>() {
-                    @Override
-                    public void changed(ObservableValue<? extends Number> ov,
-                                        Number oldValue, Number newValue) {
-                        alpha = newValue.doubleValue();
-                        colorRectangle.setFill(Color.rgb(red, green, blue, alpha));
-                    }
-                }
-        );
+    }
+
+
+    private double clamp(double v) {
+        if (v < 0) return 0;
+        if (v > 255) return 255;
+        return v;
     }
 }
