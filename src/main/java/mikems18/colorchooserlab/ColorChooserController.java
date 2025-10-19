@@ -3,6 +3,8 @@ package mikems18.colorchooserlab;
 
 
 
+
+import javafx.scene.shape.Shape;
 import java.text.NumberFormat;
 import javafx.util.converter.NumberStringConverter;
 import javafx.beans.binding.Bindings;
@@ -24,7 +26,7 @@ public class ColorChooserController {
     @FXML private TextField greenTextField;
     @FXML private TextField blueTextField;
     @FXML private TextField alphaTextField;
-    @FXML private Rectangle colorRectangle;
+    @FXML private Shape swatch;
 
     // instance variables for managing
     private int red = 0;
@@ -44,6 +46,8 @@ public class ColorChooserController {
         intFmt.setGroupingUsed(false);
         NumberStringConverter intConverter = new NumberStringConverter(intFmt);
 
+
+        Bindings.bindBidirectional(alphaTextField.textProperty(), alphaSlider.valueProperty(), intConverter);
         Bindings.bindBidirectional(redTextField.textProperty(),   redSlider.valueProperty(),   intConverter);
         Bindings.bindBidirectional(greenTextField.textProperty(), greenSlider.valueProperty(), intConverter);
         Bindings.bindBidirectional(blueTextField.textProperty(),  blueSlider.valueProperty(),  intConverter);
@@ -52,9 +56,10 @@ public class ColorChooserController {
         greenSlider.valueProperty().addListener((o, ov, nv) -> greenSlider.setValue(clamp(nv.doubleValue())));
         blueSlider.valueProperty().addListener((o, ov, nv) -> blueSlider.setValue(clamp(nv.doubleValue())));
 
-        colorRectangle.fillProperty().bind(
-                Bindings.createObjectBinding(() -> javafx.scene.paint.Color.rgb((int) Math.round(redSlider.getValue()), (int) Math.round(greenSlider.getValue()), (int) Math.round(blueSlider.getValue())),
-                        redSlider.valueProperty(), greenSlider.valueProperty(), blueSlider.valueProperty()
+        alphaSlider.valueProperty().addListener((o, ov, nv) -> alphaSlider.setValue(clamp(nv.doubleValue())));
+        swatch.fillProperty().bind(
+                Bindings.createObjectBinding(() -> javafx.scene.paint.Color.rgb((int) Math.round(redSlider.getValue()), (int) Math.round(greenSlider.getValue()), (int) Math.round(blueSlider.getValue()), alphaSlider.getValue() / 255.0),
+                        redSlider.valueProperty(), greenSlider.valueProperty(), blueSlider.valueProperty(), alphaSlider.valueProperty()
                 )
         );
     }
